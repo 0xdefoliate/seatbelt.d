@@ -139,6 +139,10 @@
 (allow user-preference-write
     (preference-domain-prefix "com.jetbrains.")
     (preference-domain-prefix "jetbrains")
+
+    ;; fixes bug where licence agreement pops up
+    ;; even after agreement.
+    (preference-domain "com.apple.java.util.prefs")
 )
 
 ; System Sockets
