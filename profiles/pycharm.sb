@@ -49,7 +49,7 @@
 
     (subpath "%HOME/Applications")
 
-    (subpath "%HOME/PyCharmProjects")
+    (subpath "%HOME/PycharmProjects")
     (subpath "%WORKSPACE_DIR")
 
     (literal "%HOME/.gitconfig")
