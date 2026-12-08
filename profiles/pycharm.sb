@@ -1,0 +1,223 @@
+(version 1)
+(deny default)
+
+(import "system.sb")
+
+; Paths
+
+(allow file-map-executable
+    (subpath "/System")
+    (subpath "/Library")
+    (subpath "/usr/lib")
+    (subpath "/usr/bin")
+    (subpath "/bin")
+    (subpath "/opt/homebrew")
+)
+
+;; realpath, etc, does not work without being able to read metadata
+(allow file-read-metadata (subpath "/"))
+
+;; allow access to the app's directory
+(allow file-read* file-write* (subpath "%APP_DIR"))
+
+;; required; still does not allow reading subpaths nor contents of files at the given path
+(allow file-read*
+    (literal "/")
+    (literal "/dev")
+    (literal "/Users")
+    (literal "%HOME")
+    (literal "%HOME/Library")
+)
+
+;; base reads
+(allow file-read*
+    (subpath "/Applications")
+    (subpath "/System")
+    (subpath "/Library")
+
+    (subpath "/usr")
+    (subpath "/bin")
+    (subpath "/opt/homebrew")
+
+    (subpath "/private/etc")
+    (subpath "/etc")
+
+    (subpath "/private/var")
+    (subpath "/var")
+
+    (subpath "/private/tmp")
+    (subpath "/tmp")
+
+    (subpath "%HOME/Library/Input Methods")
+    (subpath "%HOME/Library/Keyboard Layouts")
+    (subpath "%HOME/Library/Fonts")
+    (subpath "%HOME/Library/Application Support/CrashReporter")
+    (subpath "%HOME/Library/Application Support/JetBrains")
+    (subpath "%HOME/Library/Caches/JetBrains")
+    (subpath "%HOME/Library/Logs/JetBrains")
+    (subpath "%HOME/Library/Caches/com.apple.python")
+
+    (subpath "%HOME/Applications")
+
+    (subpath "%HOME/PycharmProjects")
+    (subpath "%WORKSPACE_DIR")
+
+    (literal "%HOME/.gitconfig")
+)
+
+;; common device paths
+(allow file-read* file-write* file-ioctl
+    (literal "/dev/fd")
+    (literal "/dev/zero")
+    (literal "/dev/null")
+    (literal "/dev/random")
+    (literal "/dev/urandom")
+)
+
+;; keep write access as small as possible
+(allow file-write*
+    (subpath "/private/var/folders")
+    (subpath "/private/tmp")
+    (subpath "/tmp")
+
+    (subpath "%HOME/Library/Application Support/JetBrains")
+    (subpath "%HOME/Library/Caches/JetBrains")
+    (subpath "%HOME/Library/Logs/JetBrains")
+    (subpath "%HOME/Library/Caches/com.apple.python")
+
+    (subpath "%HOME/PyCharmProjects")
+    (subpath "%WORKSPACE_DIR")
+)
+
+; Processes
+
+(allow signal        (target same-sandbox))
+(allow process-info* (target same-sandbox))
+(allow process-fork)
+
+(allow process-exec*
+    (subpath "/System/Frameworks")
+    (subpath "/Library/Developer/CommandLineTools")
+    (subpath "/opt/homebrew")
+    (subpath "/usr/bin")
+    (subpath "/bin")
+
+    (subpath "%APP_DIR")
+    (subpath "%HOME/Library/Application Support/JetBrains")
+
+    (subpath "%HOME/PyCharmProjects")
+    (subpath "%WORKSPACE_DIR")
+)
+
+; Sysctls
+
+(allow sysctl-read)
+(allow sysctl-write)
+
+; Mach IPC
+
+(allow mach-lookup
+    (global-name-prefix "com.apple.")
+    (local-name-prefix "com.apple.")
+)
+
+(allow mach-register mach-lookup
+    (global-name-prefix "com.jetbrains.")
+    (local-name-prefix "com.jetbrains.")
+
+    (global-name-prefix "jetbrainsd")
+)
+
+; Posix IPC
+
+;; required for Python and Chromium Embedded
+(allow ipc-posix-sem)
+
+;; having access to apple.cfprefs.* is important for stability
+(allow ipc-posix-shm-read*
+    (ipc-posix-name-prefix "apple.cfprefs.")
+    (ipc-posix-name "apple.shm.notification_center")
+)
+
+(allow ipc-posix-shm-read* ipc-posix-shm-write-create ipc-posix-shm-write-data
+    (ipc-posix-name "com.apple.AppleDatabaseChanged")
+)
+
+; User Prefs
+
+(allow user-preference-read)
+(allow user-preference-write
+    (preference-domain-prefix "com.jetbrains.")
+    (preference-domain-prefix "jetbrains")
+
+    ;; fixes bug where licence agreement pops up
+    ;; even after agreement.
+    (preference-domain "com.apple.java.util.prefs")
+)
+
+; System Sockets
+
+(allow system-socket
+    (require-all
+        (socket-domain AF_SYSTEM)
+        (socket-protocol 2)
+    )
+)
+
+; Networking
+
+(allow network-bind)
+(allow network-outbound)
+(allow network-inbound)
+
+; IOKit, mostly used for graphics
+
+;; The following IOKit rule immediately below this comment is
+;; Copyright 2017 The Chromium Authors,
+;; and used under the conditions of the LICENSE.chromium file.
+(allow iokit-open
+    (iokit-connection "IOAccelerator")
+    (iokit-user-client-class "AGPMClient")
+    (iokit-user-client-class "AppleGraphicsControlClient")
+    (iokit-user-client-class "AppleGraphicsPolicyClient")
+    (iokit-user-client-class "AppleIntelMEUserClient")
+    (iokit-user-client-class "AppleMGPUPowerControlClient")
+    (iokit-user-client-class "AppleSNBFBUserClient")
+    (iokit-user-client-class "IOAccelerationUserClient")
+    (iokit-user-client-class "IOFramebufferSharedUserClient")
+    (iokit-user-client-class "IOHIDParamUserClient")
+    (iokit-user-client-class "IOSurfaceRootUserClient")
+    (iokit-user-client-class "IOSurfaceSendRight")
+    (iokit-user-client-class "RootDomainUserClient")
+)
+
+; IntelliJ: Integrated Terminal
+
+(allow pseudo-tty)
+(allow file-ioctl (regex #"^/dev/ttys[0-9]+"))
+(allow file-read* file-write* file-ioctl (literal "/dev/ptmx"))
+(allow file-read* file-write*
+    (require-all
+        (regex #"^/dev/ttys[0-9]+")
+        (extension "com.apple.sandbox.pty")
+    )
+)
+
+(allow file-read*
+    (literal "%HOME/.zshrc")
+    (literal "%HOME/.zprofile")
+    (literal "%HOME/.zcompdump")
+    (subpath "%HOME/.zcompcache")
+)
+
+; Explicit Denials
+
+(deny file-read* file-write*
+    ;; ~/.ssh should already be covered, but explicitly deny
+    ;; it in case of an unintended regression
+    (subpath "%HOME/.ssh")
+
+    ;; git operations may as well be done outside the IDE
+    ;; as a rogue environment could tamper with git hooks, etc.
+    (regex #"^%WORKSPACE_DIR/[^/]+/\.git$")
+)
