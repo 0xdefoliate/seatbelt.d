@@ -5,6 +5,15 @@
 
 ; Paths
 
+(allow file-map-executable
+    (subpath "/System")
+    (subpath "/Library")
+    (subpath "/usr/lib")
+    (subpath "/usr/bin")
+    (subpath "/bin")
+    (subpath "/opt/homebrew")
+)
+
 ;; realpath, etc, does not work without being able to read metadata
 (allow file-read-metadata (subpath "/"))
 
@@ -28,6 +37,7 @@
 
     (subpath "/usr")
     (subpath "/bin")
+    (subpath "/opt/homebrew")
 
     (subpath "/private/etc")
     (subpath "/etc")
@@ -161,7 +171,25 @@
 (allow network-inbound)
 
 ; IOKit, mostly used for graphics
-(allow iokit-open-user-client)
+
+;; The following IOKit rule immediately below this comment is
+;; Copyright 2017 The Chromium Authors,
+;; and used under the conditions of the LICENSE.chromium file.
+(allow iokit-open
+    (iokit-connection "IOAccelerator")
+    (iokit-user-client-class "AGPMClient")
+    (iokit-user-client-class "AppleGraphicsControlClient")
+    (iokit-user-client-class "AppleGraphicsPolicyClient")
+    (iokit-user-client-class "AppleIntelMEUserClient")
+    (iokit-user-client-class "AppleMGPUPowerControlClient")
+    (iokit-user-client-class "AppleSNBFBUserClient")
+    (iokit-user-client-class "IOAccelerationUserClient")
+    (iokit-user-client-class "IOFramebufferSharedUserClient")
+    (iokit-user-client-class "IOHIDParamUserClient")
+    (iokit-user-client-class "IOSurfaceRootUserClient")
+    (iokit-user-client-class "IOSurfaceSendRight")
+    (iokit-user-client-class "RootDomainUserClient")
+)
 
 ; IntelliJ: Integrated Terminal
 
@@ -188,4 +216,8 @@
     ;; ~/.ssh should already be covered, but explicitly deny
     ;; it in case of an unintended regression
     (subpath "%HOME/.ssh")
+
+    ;; git operations may as well be done outside the IDE
+    ;; as a rogue environment could tamper with git hooks, etc.
+    (regex #"^%WORKSPACE_DIR/[^/]+/\.git$")
 )
