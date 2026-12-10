@@ -208,8 +208,8 @@
         (extension "com.apple.sandbox.pty")
     )
 )
-;; End Copyright 2026 Google
-;; =========================
+;; End Copyright 2026 Google LLC
+;; =============================
 
 ;; Mach services for compatibility
 (allow mach-lookup
