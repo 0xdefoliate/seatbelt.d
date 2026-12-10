@@ -1,0 +1,7 @@
+{
+    "type": "app",
+    "app": {
+        "name": "Android Studio.app",
+        "exec": "Contents/MacOS/studio"
+    }
+}
