@@ -122,7 +122,10 @@
 )
 
 ;; Strict home directory access
-(allow file-read* file-write* (subpath "%WORKSPACE_DIR"))
+(allow file-read* file-write* process-exec*
+    (subpath "%HOME/PycharmProjects")
+    (subpath "%WORKSPACE_DIR")
+)
 (allow file-read*
     ;; Git
     (literal "%HOME/.gitconfig")
