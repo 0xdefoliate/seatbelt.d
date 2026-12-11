@@ -269,11 +269,10 @@
     (ipc-posix-name "apple.shm.notification_center")
 )
 
-;; Sandbox extensions required for JCEF
-;; to avoid crashes
+;; Sandbox extensions required for JCEF to avoid crashes
 (allow file-issue-extension
     (require-all
-        (extension-class "com.apple.app-sandbox.read-write")
+        (extension-class-prefix "com.apple.app-sandbox.")
         (require-any
             (subpath "%APP_DIR")
             (subpath "/private/var/folders")
