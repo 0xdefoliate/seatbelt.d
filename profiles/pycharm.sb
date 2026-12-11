@@ -3,148 +3,22 @@
 
 (import "system.sb")
 
-; Paths
-
-(allow file-map-executable
-    (subpath "/System")
-    (subpath "/Library")
-    (subpath "/usr/lib")
-    (subpath "/usr/bin")
-    (subpath "/bin")
-    (subpath "/opt/homebrew")
-)
-
-;; realpath, etc, does not work without being able to read metadata
-(allow file-read-metadata (subpath "/"))
-
-;; allow access to the app's directory
-(allow file-read* file-write* (subpath "%APP_DIR"))
-
-;; required; still does not allow reading subpaths nor contents of files at the given path
-(allow file-read*
-    (literal "/")
-    (literal "/dev")
-    (literal "/Users")
-    (literal "%HOME")
-    (literal "%HOME/Library")
-)
-
-;; base reads
-(allow file-read*
-    (subpath "/Applications")
-    (subpath "/System")
-    (subpath "/Library")
-
-    (subpath "/usr")
-    (subpath "/bin")
-    (subpath "/opt/homebrew")
-
-    (subpath "/private/etc")
-    (subpath "/etc")
-
-    (subpath "/private/var")
-    (subpath "/var")
-
-    (subpath "/private/tmp")
-    (subpath "/tmp")
-
-    (subpath "%HOME/Library/Input Methods")
-    (subpath "%HOME/Library/Keyboard Layouts")
-    (subpath "%HOME/Library/Fonts")
-    (subpath "%HOME/Library/Application Support/CrashReporter")
-    (subpath "%HOME/Library/Application Support/JetBrains")
-    (subpath "%HOME/Library/Caches/JetBrains")
-    (subpath "%HOME/Library/Logs/JetBrains")
-    (subpath "%HOME/Library/Caches/com.apple.python")
-
-    (subpath "%HOME/Applications")
-
-    (subpath "%HOME/PycharmProjects")
-    (subpath "%WORKSPACE_DIR")
-
-    (literal "%HOME/.gitconfig")
-)
-
-;; common device paths
-(allow file-read* file-write* file-ioctl
-    (literal "/dev/fd")
-    (literal "/dev/zero")
-    (literal "/dev/null")
-    (literal "/dev/random")
-    (literal "/dev/urandom")
-)
-
-;; keep write access as small as possible
-(allow file-write*
-    (subpath "/private/var/folders")
-    (subpath "/private/tmp")
-    (subpath "/tmp")
-
-    (subpath "%HOME/Library/Application Support/JetBrains")
-    (subpath "%HOME/Library/Caches/JetBrains")
-    (subpath "%HOME/Library/Logs/JetBrains")
-    (subpath "%HOME/Library/Caches/com.apple.python")
-
-    (subpath "%HOME/PyCharmProjects")
-    (subpath "%WORKSPACE_DIR")
-)
-
-; Processes
-
 (allow signal        (target same-sandbox))
 (allow process-info* (target same-sandbox))
 (allow process-fork)
-
-(allow process-exec*
-    (subpath "/System/Frameworks")
-    (subpath "/Library/Developer/CommandLineTools")
-    (subpath "/opt/homebrew")
-    (subpath "/usr/bin")
-    (subpath "/bin")
-
-    (subpath "%APP_DIR")
-    (subpath "%HOME/Library/Application Support/JetBrains")
-
-    (subpath "%HOME/PyCharmProjects")
-    (subpath "%WORKSPACE_DIR")
-)
-
-; Sysctls
-
 (allow sysctl-read)
 (allow sysctl-write)
+(allow ipc-posix-sem*)
 
-; Mach IPC
-
-(allow mach-lookup
-    (global-name-prefix "com.apple.")
-    (local-name-prefix "com.apple.")
-)
-
-(allow mach-register mach-lookup
+;; JetBrains-specific Mach services
+(allow mach-lookup mach-register
     (global-name-prefix "com.jetbrains.")
     (local-name-prefix "com.jetbrains.")
 
     (global-name-prefix "jetbrainsd")
 )
 
-; Posix IPC
-
-;; required for Python and Chromium Embedded
-(allow ipc-posix-sem)
-
-;; having access to apple.cfprefs.* is important for stability
-(allow ipc-posix-shm-read*
-    (ipc-posix-name-prefix "apple.cfprefs.")
-    (ipc-posix-name "apple.shm.notification_center")
-)
-
-(allow ipc-posix-shm-read* ipc-posix-shm-write-create ipc-posix-shm-write-data
-    (ipc-posix-name "com.apple.AppleDatabaseChanged")
-)
-
-; User Prefs
-
+;; User Preferences
 (allow user-preference-read)
 (allow user-preference-write
     (preference-domain-prefix "com.jetbrains.")
@@ -155,27 +29,134 @@
     (preference-domain "com.apple.java.util.prefs")
 )
 
-; System Sockets
-
-(allow system-socket
+;; Networking
+(allow network-outbound)
+(allow mach-lookup
+    (global-name "com.apple.trustd")
+    (global-name "com.apple.TrustEvaluationAgent")
+)
+(allow system-socket ;; DNS
     (require-all
         (socket-domain AF_SYSTEM)
         (socket-protocol 2)
     )
 )
 
-; Networking
-
+;; apparently needed for IntelliJ in general 
+;; as it communicates over localhost.
 (allow network-bind)
-(allow network-outbound)
-(allow network-inbound)
+(allow network-inbound) 
 
-; IOKit, mostly used for graphics
+;; System Frameworks and dylibs
+(allow file-read* file-map-executable
+    (subpath "/System/Frameworks")
+    (subpath "/System/PrivateFrameworks")
+    (subpath "/Library/Frameworks")
+    (subpath "/usr/lib")
+)
 
-;; The following IOKit rule immediately below this comment is
-;; Copyright 2017 The Chromium Authors,
-;; and used under the conditions of the LICENSE.chromium file.
+;; PyCharm cannot resolve paths otherwise
+(allow file-read-metadata (subpath "/"))
+
+;; Allow accessing its own app bundle
+(allow file-read* file-write* process-exec* (subpath "%APP_DIR"))
+
+;; Allow *only* listing items in select directories
+(allow file-read*
+    (literal "/")
+    (literal "/dev")
+    (literal "/Users")
+    (literal "%HOME")
+)
+
+;; Broad file reads for compatibility
+(allow file-read*
+    (subpath "/Applications")
+    (subpath "%HOME/Applications")
+
+    (subpath "/System")
+    (subpath "/Library")
+    (subpath "/usr")
+
+    (subpath "/private/etc")
+    (subpath "/etc")
+
+    (subpath "/private/var")
+    (subpath "/var")
+)
+
+;; Temporary directories
+(allow file-read* file-write*
+    (subpath "/private/var/folders")
+    (subpath "/private/tmp")
+    (subpath "/tmp")
+)
+
+;; Executables
+(allow file-read* process-exec*
+    (subpath "/System/Frameworks")
+    (subpath "/Library/Developer/CommandLineTools")
+    (subpath "/opt/homebrew")
+    (subpath "/usr/libexec")
+    (subpath "/usr/bin")
+    (subpath "/bin")
+)
+
+;; Common device nodes
+(allow file-read* file-write* file-ioctl
+    (literal "/dev/fd")
+    (literal "/dev/zero")
+    (literal "/dev/null")
+    (literal "/dev/random")
+    (literal "/dev/urandom")
+)
+
+;; Fonts
+(allow file-read*
+    (subpath "/System/Library/Fonts")
+    (subpath "/Library/Fonts")
+)
+(allow mach-lookup
+    ;; this mach service is sandboxed
+    (global-name "com.apple.fonts")
+)
+
+;; Strict home directory access
+(allow file-read* file-write* process-exec*
+    (subpath "%HOME/PycharmProjects")
+    (subpath "%WORKSPACE_DIR")
+)
+(allow file-read*
+    ;; Git
+    (literal "%HOME/.gitconfig")
+    
+    ;; Zsh & Bash
+    (literal "%HOME/.zshrc")
+    (literal "%HOME/.zprofile")
+    (literal "%HOME/.zcompdump")
+    (literal "%HOME/.bashrc")
+
+    ;; vim
+    (literal "%HOME/.viminfo")
+    (literal "%HOME/.vimrc")
+    (subpath "%HOME/.vim")
+)
+(allow file-read* (subpath "%HOME/Library"))
+(allow file-write* process-exec*
+    (subpath "%HOME/Library/Application Support/JetBrains")
+)
+(allow file-write*
+    (subpath "%HOME/Library/Caches/JetBrains")
+    (subpath "%HOME/Library/Logs/JetBrains")
+)
+
+;; GPU
+(allow mach-lookup (xpc-service-name "com.apple.MTLCompilerService"))
 (allow iokit-open
+    ;; ========================================================================
+    ;; Copyright 2017 The Chromium Authors;
+    ;; This IOKit snippet is used under the terms of the licences/LICENSE.chromium file.
+
     (iokit-connection "IOAccelerator")
     (iokit-user-client-class "AGPMClient")
     (iokit-user-client-class "AppleGraphicsControlClient")
@@ -189,10 +170,17 @@
     (iokit-user-client-class "IOSurfaceRootUserClient")
     (iokit-user-client-class "IOSurfaceSendRight")
     (iokit-user-client-class "RootDomainUserClient")
+
+    ;; END Copyright 2017 The Chromium Authors
+    ;; =======================================
 )
 
-; IntelliJ: Integrated Terminal
-
+;; Integrated Terminal
+;;
+;; ========================================================================
+;; Copyright 2026 Google LLC;
+;; The following snippet is used under the terms of the Apache 2.0 licence.
+;; You may view the full licence text in the licences/LICENSE.gemini-cli file.
 (allow pseudo-tty)
 (allow file-ioctl (regex #"^/dev/ttys[0-9]+"))
 (allow file-read* file-write* file-ioctl (literal "/dev/ptmx"))
@@ -202,22 +190,109 @@
         (extension "com.apple.sandbox.pty")
     )
 )
+;; End Copyright 2026 Google LLC
+;; =============================
 
-(allow file-read*
-    (literal "%HOME/.zshrc")
-    (literal "%HOME/.zprofile")
-    (literal "%HOME/.zcompdump")
-    (subpath "%HOME/.zcompcache")
+;; Mach services for compatibility
+(allow mach-lookup
+    (global-name "com.apple.metadata.mds")
+    (global-name-prefix "com.apple.metadata.mds.")
+    (global-name-prefix "com.apple.mobileassetd.")
+
+    (global-name "com.apple.tccd.system")
+
+    (global-name "com.apple.logd")
+    (global-name "com.apple.system.logger") ;; unsandboxed
+
+    (global-name "com.apple.system.opendirectoryd.api")
+    (global-name "com.apple.system.opendirectoryd.libinfo")
+    (global-name "com.apple.system.opendirectoryd.membership")
+
+    ;; Core Services
+    (global-name "com.apple.CoreServices.coreservicesd")
+    (global-name "com.apple.coreservices.appleevents")
+    (global-name "com.apple.coreservices.launchservicesd")     ;; unsandboxed
+    (global-name "com.apple.coreservices.quarantine-resolver") ;; unsandboxed
+
+    ;; lsd
+    (global-name "com.apple.lsd.mapdb")             ;; unsandboxed
+    (global-name "com.apple.lsd.trustedsignatures") ;; unsandboxed
+
+    ;; configd
+    (global-name "com.apple.SystemConfiguration.configd")          ;; unsandboxed
+    (global-name "com.apple.SystemConfiguration.DNSConfiguration") ;; unsandboxed
+
+    ;; FSEvents
+    (global-name "com.apple.FSEvents") ;; unsandboxed
+
+    (global-name "com.apple.PowerManagement.control")          ;; unsandboxed
+    (global-name "com.apple.DiskArbitration.diskarbitrationd") ;; unsandboxed
 )
 
-; Explicit Denials
+;; Standard Mach Services used by GUI apps
+(allow mach-lookup
+    (global-name "com.apple.windowserver.active")
+    (global-name "com.apple.CARenderServer")
+    (global-name "com.apple.iohideventsystem")
+    (global-name "com.apple.windowmanager.server")
+    (global-name "com.apple.cvmsServ")
 
-(deny file-read* file-write*
-    ;; ~/.ssh should already be covered, but explicitly deny
-    ;; it in case of an unintended regression
-    (subpath "%HOME/.ssh")
+    (global-name "com.apple.iconservices")
+    (global-name "com.apple.iconservices.store")
 
+    (global-name "com.apple.audio.SystemSoundServer-OSX")
+
+    (global-name "com.apple.dock.fullscreen") ;; unsandboxed
+    (global-name "com.apple.dock.server")     ;; unsandboxed
+    (global-name "com.apple.tsm.uiserver")    ;; unsandboxed
+
+    ;; Required for the menubar in macOS 27+
+    ;; -- do not remove!
+    (global-name-prefix "com.apple.MenuBarAgent.") ;; sandbox status not checked
+
+    ;; Transparent App Lifecycle (talagentd)
+    (global-name "com.apple.window_proxies")
+    (global-name "com.apple.window_proxies.startup")
+    (global-name "com.apple.appkit.restoration_storage")
+
+    ;; distnoted
+    (global-name-prefix "com.apple.distributed_notifications@")
+
+    ;; Touch Bar
+    (global-name "com.apple.touchbarserver.mig") ;; unsandboxed
+
+    ;; InputMethodKit
+    (global-name-prefix "com.apple.inputmethodkit.") ;; unsandboxed
+)
+
+(allow ipc-posix-shm-read* ipc-posix-shm-write* (ipc-posix-name "com.apple.AppleDatabaseChanged"))
+(allow ipc-posix-shm-read*
+    ;; Having access to apple.cfprefs.* is important for stability
+    (ipc-posix-name-prefix "apple.cfprefs.")
+
+    (ipc-posix-name "apple.shm.notification_center")
+)
+
+;; Sandbox extensions required for JCEF to avoid crashes
+(allow file-issue-extension
+    (require-all
+        (extension-class-prefix "com.apple.app-sandbox.")
+        (require-any
+            (subpath "%APP_DIR")
+            (subpath "/private/var/folders")
+            (subpath "/var/folders")
+        )
+    )
+)
+
+;; Explicit Denials
+
+;; ~/.ssh should already be covered, but explicitly deny
+;; it in case of an unintended regression
+(deny file-read* file-write* (subpath "%HOME/.ssh"))
+(deny file-write*
     ;; git operations may as well be done outside the IDE
     ;; as a rogue environment could tamper with git hooks, etc.
     (regex #"^%WORKSPACE_DIR/[^/]+/\.git$")
+    (regex #"^%WORKSPACE_DIR/[^/]+/\.git/")
 )

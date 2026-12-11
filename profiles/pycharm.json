@@ -1,0 +1,7 @@
+{
+    "type": "app",
+    "app": {
+        "name": "PyCharm.app",
+        "exec": "Contents/MacOS/pycharm"
+    }
+}
