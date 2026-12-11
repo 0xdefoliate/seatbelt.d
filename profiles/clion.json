@@ -1,0 +1,7 @@
+{
+    "type": "app",
+    "app": {
+        "name": "CLion.app",
+        "exec": "Contents/MacOS/clion"
+    }
+}
