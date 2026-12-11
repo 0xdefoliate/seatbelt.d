@@ -246,6 +246,10 @@
     (global-name "com.apple.dock.server")     ;; unsandboxed
     (global-name "com.apple.tsm.uiserver")    ;; unsandboxed
 
+    ;; Required for the menubar in macOS 27+
+    ;; -- do not remove!
+    (global-name-prefix "com.apple.MenuBarAgent.") ;; sandbox status not checked
+
     ;; Transparent App Lifecycle (talagentd)
     (global-name "com.apple.window_proxies")
     (global-name "com.apple.window_proxies.startup")
