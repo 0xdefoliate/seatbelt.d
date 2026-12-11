@@ -118,6 +118,7 @@
 )
 
 ;; strict home directory access
+(allow file-read* file-write* (literal "%HOME/.emulator_console_auth_token"))
 (allow file-read*
     ;; Git
     (literal "%HOME/.gitconfig")
@@ -133,14 +134,13 @@
     (literal "%HOME/.vimrc")
     (subpath "%HOME/.vim")
 )
-(allow file-read* file-write*
+(allow file-read* file-write* process-exec*
     ;; allow editing files in workspace
     (subpath "%WORKSPACE_DIR")
 
     (subpath "%HOME/.android")
     (subpath "%HOME/.gradle")
 
-    (literal "%HOME/.emulator_console_auth_token")
 )
 
 ;; Broad read access to ~/Library for compatibility
